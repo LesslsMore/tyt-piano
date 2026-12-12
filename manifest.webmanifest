@@ -1,0 +1,20 @@
+{
+  "name": "卡林巴练习器 · Kalimba Trainer",
+  "short_name": "卡林巴",
+  "description": "可调键数的卡林巴模拟器与练习器，内置白色相簿旋律，支持导入 MIDI，下落式弹奏提示。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0b1210",
+  "theme_color": "#0b1210",
+  "categories": ["music", "education", "entertainment"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

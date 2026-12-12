@@ -1,0 +1,28 @@
+# Netlify 部署配置
+#
+# 构建命令产出三个平台产物，网页版发布 dist/web
+[build]
+  command = "node build.mjs"
+  publish = "dist/web"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# SPA/静态站点常规定义
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Service Worker 不缓存，确保更新即时生效
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "public, max-age=3600"
