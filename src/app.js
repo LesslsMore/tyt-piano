@@ -231,7 +231,10 @@ function updateOrientationChip(){
 function applyOrientationRecommendation(force){
   const rec = recommendedKeys();
   if (force || !S.userPickedKeys){
-    if (S.keyCount !== rec){ S.keyCount = rec; els.keyCount.value = String(rec); }
+    // 必须无条件同步下拉框：初始 S.keyCount 已等于横屏推荐值 21 时，
+    // 若只在数值变化时赋值，下拉框会一直停在上一个值
+    S.keyCount = rec;
+    els.keyCount.value = String(rec);
   }
   updateOrientationChip();
 }
