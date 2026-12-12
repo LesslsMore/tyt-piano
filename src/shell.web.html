@@ -99,17 +99,23 @@
   body.fs #panel{max-height:30vh}
 
   @media (max-width:560px){
-    .brand span{display:none}
+    /* 品牌压缩但不隐藏 TYT，靠隐藏方向胶囊腾出空间 */
+    .brand{font-size:11px;letter-spacing:0}
+    .brand span{font-size:9px}
+    .chip{display:none}
     .hide-sm{display:none}
     #panel{gap:6px 9px}
     input[type=range]{width:70px}
+    #topbar{gap:4px}
+    button.icon{min-width:30px;padding:6px 7px}
+    button.primary,#stopBtn{padding:6px 8px;font-size:12px}
   }
 </style>
 </head>
 <body>
 
 <header id="topbar">
-  <div class="brand">弹音听 <span>TYT</span></div>
+  <div class="brand">弹音听 <span>TYT</span> 拇指琴</div>
   <span class="chip" id="orientChip">—</span>
   <div class="spacer"></div>
   <button id="startBtn" class="primary">开始</button>
