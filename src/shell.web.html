@@ -29,15 +29,22 @@
     font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
     overscroll-behavior:none;overflow:hidden;
   }
-  body{display:flex;flex-direction:column}
+  body{display:flex;flex-direction:column;position:relative}
 
   #topbar{
-    flex:0 0 auto;display:flex;align-items:center;gap:6px;
+    flex:0 0 auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
     padding:calc(6px + var(--safe-t)) calc(8px + var(--safe-r)) 6px calc(9px + var(--safe-l));
     background:var(--panel);border-bottom:1px solid var(--line);min-height:0;
   }
-  .brand{font-size:13px;font-weight:800;white-space:nowrap;letter-spacing:.2px}
-  .brand span{color:var(--accent);font-size:10px;font-weight:600;opacity:.9}
+  .brand-group{display:flex;align-items:center;gap:7px;white-space:nowrap}
+  /* 用 body.wide 而不是媒体查询：伪横屏时容器宽 844 但视口仍是 390，
+     媒体查询会误判。类名由 JS 按容器实际宽度切换。 */
+  body.wide #topbar{position:relative}
+  /* 标题/作者/logo 统一按"空间够"的尺寸来：不管竖屏、旋转横屏还是桌面宽窗，
+     都不再退回 13px 那种小号字。 */
+  .logo{width:34px;height:34px;border-radius:9px;flex:0 0 auto;display:block}
+  .brand{font-size:17px;font-weight:800;white-space:nowrap;letter-spacing:.2px}
+  .brand span{color:var(--accent);font-size:12px;font-weight:600;opacity:.9}
   .spacer{flex:1}
   .chip{
     font-size:10px;color:var(--muted);border:1px solid var(--line);
@@ -45,11 +52,60 @@
   }
   .chip b{color:var(--accent)}
 
+  /* 底栏的紧凑选择器：键数 / 曲目 / 模式 常驻在这里，不进设置浮层 */
+  .ctl.tbsel{font-size:10px;color:var(--muted);gap:4px}
+  /* 原生 select 只作为数据源保留，界面上换成自绘按钮（和小红书版一致） */
+  .ctl.tbsel select{display:none}
+  .pick{
+    background:var(--btn-bg,#0d1714);border:1px solid var(--btn-border,var(--line));
+    color:var(--ink);border-radius:6px;font-size:11px;padding:3px 8px;min-height:26px;
+    max-width:36vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .pick::after{content:" ▾";color:var(--muted)}
+  #picker{
+    position:fixed;inset:0;z-index:80;display:none;
+    align-items:center;justify-content:center;background:rgba(0,0,0,.55);
+  }
+  #picker.show{display:flex}
+  #pickerCard{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:10px;min-width:190px;max-width:78vw;max-height:72vh;overflow:auto;
+    box-shadow:0 18px 48px rgba(0,0,0,.7);
+  }
+  /* 伪横屏下 vh 还是物理高度，跟旋转后的内容高度不是一个量纲：
+     用 72vh 卡片会比屏幕高出一截，直接被裁掉。改成按 vw（=内容高度）算。 */
+  body.rot #pickerCard{max-height:76vw}
+  /* 曲目变多了，让"还能往下滚"看得出来 */
+  #pickerCard::-webkit-scrollbar{width:6px}
+  #pickerCard::-webkit-scrollbar-track{background:transparent}
+  #pickerCard::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+  #pickerCard .grp{font-size:11px;color:var(--muted);padding:7px 8px 2px}
+  #pickerCard button{
+    display:block;width:100%;text-align:left;margin:2px 0;
+    background:transparent;border:1px solid transparent;color:var(--ink);
+    font-size:14px;padding:9px 12px;border-radius:8px;min-height:0;
+  }
+  /* 曲名在左、难度星级在右，中间留空把两侧撑开 */
+  #pickerCard button{
+    display:flex;align-items:center;gap:12px;
+  }
+  #pickerCard button .nm{flex:1 1 auto}
+  #pickerCard button .stars{
+    flex:0 0 auto;color:#f5b942;font-size:12px;letter-spacing:1px;
+    font-variant-numeric:tabular-nums;
+  }
+  #pickerCard button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
+  #pickerCard button.on .stars{color:#f5b942}
+
+  /* 设置面板改成浮层：展开时不再挤压 #stage，琴键位置保持不变。
+     top 由 JS 写入的 --topbar-h 决定，避免遮住顶栏按钮。 */
   #panel{
-    flex:0 0 auto;display:flex;flex-wrap:wrap;gap:7px 11px;align-items:center;
-    padding:7px calc(9px + var(--safe-r)) 7px calc(9px + var(--safe-l));
+    position:absolute;left:0;right:0;top:var(--topbar-h,44px);z-index:60;
+    display:flex;flex-wrap:wrap;gap:7px 11px;align-items:center;
+    padding:9px calc(9px + var(--safe-r)) 9px calc(9px + var(--safe-l));
     background:var(--panel);border-bottom:1px solid var(--line);
-    font-size:12px;color:var(--muted);max-height:42vh;overflow:auto;
+    box-shadow:0 12px 26px rgba(0,0,0,.6);
+    font-size:12px;color:var(--muted);max-height:46vh;overflow:auto;
   }
   #panel.collapsed{display:none}
   .ctl{display:flex;align-items:center;gap:5px;white-space:nowrap}
@@ -74,15 +130,25 @@
   #stage{position:relative;flex:1 1 auto;overflow:hidden;min-height:0;touch-action:none}
   #scene{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
 
+  #dbg{position:fixed;left:4px;bottom:24px;z-index:99;font:10px/1.35 ui-monospace,monospace;color:#7cffb2;background:rgba(0,0,0,.72);padding:2px 5px;border-radius:4px;max-width:88%;white-space:pre-wrap;pointer-events:none;display:none}
   #status{
     flex:0 0 auto;display:flex;align-items:center;gap:11px;
     padding:5px calc(9px + var(--safe-r)) calc(5px + var(--safe-b)) calc(9px + var(--safe-l));
     background:var(--panel);border-top:1px solid var(--line);
     font-size:11px;color:var(--muted);overflow-x:auto;white-space:nowrap;
   }
+  #rightTools{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+  /* 竖屏换行用：撑满一整行的零高度元素，让后面的内容从下一行开始 */
+  #status .brk{display:none;flex:0 0 100%;height:0;margin:0}
+  #status .spacer{flex:1 1 auto}
   #status b{color:var(--ink);font-variant-numeric:tabular-nums}
   #status .judge{font-weight:800;min-width:52px;text-align:center}
   .j-perfect{color:var(--accent)} .j-good{color:#7ecbff} .j-miss{color:var(--warn)}
+  .author{opacity:.75;font-size:12px}
+  /* 伪横屏下 .hide-sm 会把速度/提前量也藏掉，但旋转后其实很宽裕 */
+  body.rot #panel .hide-sm{display:flex}
+  /* 竖屏媒体查询为了省地方把标签文字设成 0，伪横屏其实放得下，恢复 */
+  body.rot .ctl.tbsel{font-size:10px}
   #songname{color:var(--accent);max-width:30vw;overflow:hidden;text-overflow:ellipsis}
 
   #fsHint{
@@ -95,57 +161,126 @@
   #fsHint.show{opacity:1}
   #fsHint b{color:var(--accent)}
 
+  /* 录制自定义曲目时的操作条 */
+  #songRecBar{
+    position:fixed;left:50%;bottom:calc(52px + var(--safe-b));transform:translateX(-50%);
+    display:none;align-items:center;gap:10px;z-index:70;
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:7px 12px;font-size:12px;color:var(--ink);
+    box-shadow:0 6px 20px rgba(0,0,0,.55);white-space:nowrap;
+  }
+  #songRecBar.show{display:flex}
+  #songRecBar b{color:var(--accent);font-variant-numeric:tabular-nums}
+  #songRecBar button{min-height:28px;padding:4px 10px;font-size:12px}
+
+  /* 伪横屏：容器不给 orientation，就把整个 body 旋转 90° */
+  body.rot {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vh; width: 100dvh;
+    height: 100vw; height: 100dvw;
+    transform-origin: top left;
+    transform: rotate(90deg) translateY(-100%);
+    overflow: hidden;
+
+    /* rotate(90deg) 后内容四边与物理屏幕的对应关系：
+         内容的左 → 物理上   内容的上 → 物理右
+         内容的右 → 物理下   内容的下 → 物理左
+       用容器内边距统一避让，顺序 T R B L = 物理右/下/左/上 */
+    padding:
+      env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px)
+      env(safe-area-inset-left, 0px)
+      env(safe-area-inset-top, 0px);
+    box-sizing: border-box;
+  }
+
+  /* 旋转态下内层不再各自避让，避免重复位移 */
+  body.rot #topbar,
+  body.rot #panel,
+  body.rot #status {
+    --safe-t: 0px; --safe-r: 0px; --safe-b: 0px; --safe-l: 0px;
+  }
+  body.rot #topbar, body.rot #panel, body.rot #status { flex: 0 0 auto; }
+
+  /* 与小红书容器保持一致：旋转态设置面板整体靠右排 */
+  body.rot #panel{
+    left:var(--phys-status, 0px);
+    justify-content:flex-end;
+    padding-right:calc(18px + var(--safe-r, 0px));
+  }
+
+  /* 伪横屏空间充裕，标题和作者放大 */
+  body.rot .brand{font-size:17px;letter-spacing:.3px}
+  body.rot .brand span{font-size:12px}
+  body.rot .author{font-size:12px}
+  body.rot .logo{width:34px;height:34px;border-radius:9px}
+
   body.fs #topbar{padding-top:calc(4px + var(--safe-t));padding-bottom:4px}
   body.fs #panel{max-height:30vh}
 
   @media (max-width:560px){
-    /* 品牌压缩但不隐藏 TYT，靠隐藏方向胶囊腾出空间 */
-    .brand{font-size:11px;letter-spacing:0}
-    .brand span{font-size:9px}
+    /* 窄屏通用压缩 */
     .chip{display:none}
-    .hide-sm{display:none}
     #panel{gap:6px 9px}
     input[type=range]{width:70px}
-    #topbar{gap:4px}
+    #topbar{gap:4px;flex-wrap:wrap}
+    .ctl.tbsel{font-size:0}
+    .ctl.tbsel .pick{font-size:11px}
     button.icon{min-width:30px;padding:6px 7px}
     button.primary,#stopBtn{padding:6px 8px;font-size:12px}
+  }
+
+  /* 真·竖屏（没有旋转）单独排两行：一条栏塞不完，但竖着有的是地方。
+     旋转态保持和小红书一致的单行，所以这里全部用 body:not(.rot) 限定。 */
+  @media (max-width:560px){
+    /* 顶栏 第1行：logo + 标题 + 作者（居中）；第2行：开始/停止在左、工具在右。
+       标题独占一行了，就别再按"挤在一行"的字号来——直接放大到横屏那套尺寸。 */
+    body:not(.rot) .brand{font-size:17px;letter-spacing:.2px}
+    body:not(.rot) .brand span{font-size:12px}
+    body:not(.rot) .author{font-size:12px}
+    body:not(.rot) .logo{width:38px;height:38px;border-radius:10px}
+    body:not(.rot) #topbar{flex-wrap:wrap;gap:6px}
+    body:not(.rot) #topbar .spacer{display:none}
+    body:not(.rot) .brand-group{order:-1;flex:1 0 100%;justify-content:center}
+    body:not(.rot) #rightTools{margin-left:auto}
+
+    /* 底栏 第1行：键数/曲目/模式；第2行：进度、判定、分、连、命中（整行居中） */
+    body:not(.rot) #status{flex-wrap:wrap;justify-content:center;gap:4px 12px;padding-top:6px;padding-bottom:6px}
+    body:not(.rot) #status .brk{display:block}
+    body:not(.rot) #status .spacer{display:none}
+    body:not(.rot) .ctl.tbsel{font-size:10px}
+    body:not(.rot) #status .hide-sm{display:block}
   }
 </style>
 </head>
 <body>
 
 <header id="topbar">
-  <div class="brand">弹音听 <span>TYT</span> 拇指琴</div>
-  <span class="chip" id="orientChip">—</span>
-  <div class="spacer"></div>
   <button id="startBtn" class="primary">开始</button>
   <button id="stopBtn" disabled>停止</button>
-  <button id="recBtn" class="icon rec" title="录制">●</button>
-  <button id="fsBtn" class="icon" title="全屏">⛶</button>
-  <button id="themeBtn" class="icon" title="切换主题">☀</button>
-  <button id="panelBtn" class="icon" title="设置">⚙</button>
+  <div class="spacer"></div>
+  <div class="brand-group"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lgg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0aa695"/><stop offset="1" stop-color="#00897b"/></linearGradient></defs><rect width="40" height="40" rx="9" fill="#11191f"/><rect x="6.70" y="8.46" width="2.10" height="11.23" rx="0.97" fill="url(#lgg)"/><rect x="10.20" y="8.46" width="2.10" height="14.19" rx="0.97" fill="url(#lgg)"/><rect x="13.70" y="8.46" width="2.10" height="17.16" rx="0.97" fill="url(#lgg)"/><rect x="17.20" y="8.46" width="2.10" height="20.12" rx="0.97" fill="url(#lgg)"/><rect x="20.70" y="8.46" width="2.10" height="20.12" rx="0.97" fill="url(#lgg)"/><rect x="24.20" y="8.46" width="2.10" height="17.16" rx="0.97" fill="url(#lgg)"/><rect x="27.70" y="8.46" width="2.10" height="14.19" rx="0.97" fill="url(#lgg)"/><rect x="31.20" y="8.46" width="2.10" height="11.23" rx="0.97" fill="url(#lgg)"/></svg><div class="brand">弹音听 <span>TYT</span> 拇指琴</div><div class="author">by <b>知行学思</b></div></div>
+  <div class="spacer"></div>
+  <div id="rightTools">
+    <button id="recBtn" class="icon rec" title="录制">●</button>
+    <button id="shareBtn" class="icon" title="发布笔记" style="display:none">↗</button>
+    <button id="themeBtn" class="icon" title="切换主题">☀</button>
+    <button id="fsBtn" class="icon" title="全屏">⛶</button>
+    <button id="rotBtn" class="icon" title="切换横屏">⤾</button>
+    <button id="panelBtn" class="icon" title="设置">⚙</button>
+  </div>
+  <b id="songname" style="display:none"></b>
+  <span class="chip" id="orientChip" style="display:none"></span>
 </header>
 
 <div id="panel">
-  <label class="ctl">键数 <select id="keyCount"></select></label>
-  <label class="ctl">曲目
-    <select id="songSel">
-      <option value="wa" selected>白色相簿</option>
-      <option value="scale">C 大调音阶</option>
-      <option value="none">空白</option>
-    </select>
-  </label>
-  <label class="ctl">模式
-    <select id="mode">
-      <option value="demo" selected>演示</option>
-      <option value="practice">练习</option>
-    </select>
-  </label>
   <label class="ctl hide-sm">速度 <input type="range" id="speed" min="0.5" max="1.8" step="0.05" value="1"><b class="v" id="speedVal">1.00×</b></label>
   <label class="ctl hide-sm">提前量 <input type="range" id="lead" min="1.5" max="6" step="0.1" value="2.8"><b class="v" id="leadVal">2.8s</b></label>
-  <button id="importBtn">导入 MIDI</button>
-  <input type="file" id="midiFile" accept=".mid,.midi,audio/midi">
   <span class="ctl" id="transposeInfo" style="opacity:.75"></span>
+  <!-- 网页版独有：本地 .mid 导入。入口在「曲目」下拉里（导入 MIDI…），
+       这里只留不可见的 file 输入当数据源 -->
+  <input type="file" id="midiFile" accept=".mid,.midi,audio/midi">
 </div>
 
 <div id="stage">
@@ -153,18 +288,47 @@
 </div>
 
 <footer id="status">
-  <div>曲目 <b id="songname">—</b></div>
+  <label class="ctl tbsel">键数 <select id="keyCount"></select><button type="button" class="pick" data-sel="keyCount">—</button></label>
+  <label class="ctl tbsel">曲目
+    <select id="songSel">
+      <option value="wa" selected>白色相簿</option>
+      <option value="scale">C 大调音阶</option>
+      <option value="none">空白</option>
+    </select>
+    <button type="button" class="pick" data-sel="songSel">—</button>
+  </label>
+  <button id="songDel" class="icon" style="display:none" title="删除这首自定义曲目">🗑</button>
+  <label class="ctl tbsel">模式
+    <select id="mode">
+      <option value="demo" selected>演示</option>
+      <option value="practice">练习</option>
+    </select>
+    <button type="button" class="pick" data-sel="mode">—</button>
+  </label>
+  <div class="brk"></div>
+  <div class="spacer"></div>
   <div>进度 <b id="prog">0.0 / 0.0</b></div>
-  <div class="hide-sm">音符 <b id="notecount">0</b></div>
   <div class="judge" id="judge">&nbsp;</div>
   <div>分 <b id="score">0</b></div>
   <div>连 <b id="combo">0</b></div>
-  <div>命中 <b id="hits">0/0</b></div>
+  <div class="hide-sm">命中 <b id="hits">0/0</b></div>
+  <div class="hide-sm">音符 <b id="notecount">0</b></div>
   <div id="recInfo" style="color:var(--rec);display:none">● REC <b id="recTime">0:00</b></div>
 </footer>
 
 <div id="fsHint"></div>
 
+<!-- 自绘选择器：和网页版保持同一套界面，桌面/手机浏览器都能用 -->
+<div id="picker"><div id="pickerCard"></div></div>
+
+<!-- 录制自定义曲目时的操作条 -->
+<div id="songRecBar">
+  <span>录制曲目 · <b id="songRecCount">0</b> 音</span>
+  <button id="songRecSave" class="primary">保存</button>
+  <button id="songRecCancel">取消</button>
+</div>
+
+<script src="./soundfont.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>

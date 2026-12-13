@@ -34,6 +34,13 @@
     padding:calc(6px + var(--safe-t)) calc(8px + var(--safe-r)) 6px calc(9px + var(--safe-l));
     background:var(--panel);border-bottom:1px solid var(--line);min-height:0;
   }
+  .brand-group{display:flex;align-items:center;gap:7px;white-space:nowrap}
+  /* 宽度够时把「logo + 标题」整体居中；窄竖屏放不下按钮，保持左对齐。
+     用 body.wide 而不是媒体查询：伪横屏时容器宽 844 但视口仍是 390，
+     媒体查询会误判。类名由 JS 按容器实际宽度切换。 */
+  body.wide #topbar{position:relative}
+  body.wide .brand-group{position:absolute;left:50%;transform:translateX(-50%)}
+  .logo{width:22px;height:22px;border-radius:6px;flex:0 0 auto;display:block}
   .brand{font-size:13px;font-weight:800;white-space:nowrap;letter-spacing:.2px}
   .brand span{color:var(--accent);font-size:10px;font-weight:600;opacity:.9}
   .spacer{flex:1}
@@ -72,15 +79,21 @@
   #stage{position:relative;flex:1 1 auto;overflow:hidden;min-height:0;touch-action:none}
   #scene{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
 
+  #dbg{position:fixed;left:4px;bottom:24px;z-index:99;font:10px/1.35 ui-monospace,monospace;color:#7cffb2;background:rgba(0,0,0,.72);padding:2px 5px;border-radius:4px;max-width:88%;white-space:pre-wrap;pointer-events:none;display:none}
   #status{
     flex:0 0 auto;display:flex;align-items:center;gap:11px;
     padding:5px calc(9px + var(--safe-r)) calc(5px + var(--safe-b)) calc(9px + var(--safe-l));
     background:var(--panel);border-top:1px solid var(--line);
-    font-size:11px;color:var(--muted);overflow-x:auto;white-space:nowrap;
+    font-size:11px;color:var(--muted);overflow-x:auto;white-space:nowrap;justify-content:center;
   }
+  #leftTools{display:none}
+  body.rot #leftTools{display:flex;flex-direction:row;gap:6px;align-items:center}
+  body.rot #status{justify-content:space-between;overflow:hidden;padding-left:6px;padding-right:6px}
   #status b{color:var(--ink);font-variant-numeric:tabular-nums}
   #status .judge{font-weight:800;min-width:52px;text-align:center}
   .j-perfect{color:var(--accent)} .j-good{color:#7ecbff} .j-miss{color:var(--warn)}
+  .author{opacity:.75;font-size:10px}
+  @media (max-width:560px){ .author{font-size:9px} }
   #songname{color:var(--accent);max-width:30vw;overflow:hidden;text-overflow:ellipsis}
 
   #fsHint{
@@ -92,6 +105,36 @@
   }
   #fsHint.show{opacity:1}
   #fsHint b{color:var(--accent)}
+
+  /* 伪横屏：容器不给 orientation，就把整个 body 旋转 90° */
+  body.rot {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vh; width: 100dvh;
+    height: 100vw; height: 100dvw;
+    transform-origin: top left;
+    transform: rotate(90deg) translateY(-100%);
+    overflow: hidden;
+
+    /* rotate(90deg) 后内容四边与物理屏幕的对应关系：
+         内容的左 → 物理上   内容的上 → 物理右
+         内容的右 → 物理下   内容的下 → 物理左
+       用容器内边距统一避让，顺序 T R B L = 物理右/下/左/上 */
+    padding:
+      env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px)
+      env(safe-area-inset-left, 0px)
+      env(safe-area-inset-top, 0px);
+    box-sizing: border-box;
+  }
+
+  /* 旋转态下内层不再各自避让，避免重复位移 */
+  body.rot #topbar,
+  body.rot #panel,
+  body.rot #status {
+    --safe-t: 0px; --safe-r: 0px; --safe-b: 0px; --safe-l: 0px;
+  }
+  body.rot #topbar, body.rot #panel, body.rot #status { flex: 0 0 auto; }
 
   body.fs #topbar{padding-top:calc(4px + var(--safe-t));padding-bottom:4px}
   body.fs #panel{max-height:30vh}
@@ -113,12 +156,14 @@
 <body>
 
 <header id="topbar">
-  <div class="brand">弹音听 <span>TYT</span> 拇指琴</div>
+  <div class="brand-group"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lgg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0aa695"/><stop offset="1" stop-color="#00897b"/></linearGradient></defs><rect width="40" height="40" rx="9" fill="#11191f"/><rect x="6.70" y="8.46" width="2.10" height="11.23" rx="0.97" fill="url(#lgg)"/><rect x="10.20" y="8.46" width="2.10" height="14.19" rx="0.97" fill="url(#lgg)"/><rect x="13.70" y="8.46" width="2.10" height="17.16" rx="0.97" fill="url(#lgg)"/><rect x="17.20" y="8.46" width="2.10" height="20.12" rx="0.97" fill="url(#lgg)"/><rect x="20.70" y="8.46" width="2.10" height="20.12" rx="0.97" fill="url(#lgg)"/><rect x="24.20" y="8.46" width="2.10" height="17.16" rx="0.97" fill="url(#lgg)"/><rect x="27.70" y="8.46" width="2.10" height="14.19" rx="0.97" fill="url(#lgg)"/><rect x="31.20" y="8.46" width="2.10" height="11.23" rx="0.97" fill="url(#lgg)"/></svg><div class="brand">弹音听 <span>TYT</span> 拇指琴</div></div>
   <span class="chip" id="orientChip">—</span>
   <div class="spacer"></div>
   <button id="startBtn" class="primary">开始</button>
   <button id="stopBtn" disabled>停止</button>
+  <button id="shareBtn" class="icon" title="发布笔记" style="display:none">↗</button>
   <button id="recBtn" class="icon rec" title="录制">●</button>
+  <button id="rotBtn" class="icon" title="切换横屏">⤾</button>
   <button id="fsBtn" class="icon" title="全屏">⛶</button>
   <button id="themeBtn" class="icon" title="切换主题">☀</button>
   <button id="panelBtn" class="icon" title="设置">⚙</button>
@@ -157,7 +202,9 @@
   <div class="judge" id="judge">&nbsp;</div>
   <div>分 <b id="score">0</b></div>
   <div>连 <b id="combo">0</b></div>
-  <div>命中 <b id="hits">0/0</b></div>
+  <div class="hide-sm">命中 <b id="hits">0/0</b></div>
+  <div id="leftTools"></div>
+  <div class="author">by <b>知行学思</b></div>
   <div id="recInfo" style="color:var(--rec);display:none">● REC <b id="recTime">0:00</b></div>
 </footer>
 
@@ -166,6 +213,7 @@
 <!-- Toy SDK：取得权限后把官方 SDK 的 <script> 放这里，
      app.js 会自动探测 window.ToySDK / window.Toy 并启用沉浸模式 -->
 <!-- <script src="这里填官方 SDK 地址"></script> -->
+<script src="./soundfont.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>

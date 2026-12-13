@@ -17,3 +17,7 @@ Thumbs.db
 
 # Local Netlify folder
 .netlify
+
+# 旧的源码备份
+*.bak
+*.bak2

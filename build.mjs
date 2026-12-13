@@ -30,10 +30,23 @@ function buildWeb(){
   const out = join(DIST, 'web');
   reset(out);
 
-  writeFileSync(join(out, 'index.html'), readFileSync(join(SRC, 'shell.web.html')));
+  const stamp = Date.now().toString(36);
+  // 脚本地址带上构建戳：浏览器 HTTP 缓存和 Service Worker 两层缓存都在，
+  // 地址不变就可能一直吃旧的 app.js（改完代码看不到效果多半是这个）。
+  const html = readFileSync(join(SRC, 'shell.web.html'), 'utf8')
+    .replace('./app.js"', `./app.js?v=${stamp}"`)
+    .replace('./soundfont.js"', `./soundfont.js?v=${stamp}"`);
+  writeFileSync(join(out, 'index.html'), html);
   copy(join(SRC, 'app.js'), join(out, 'app.js'));
+  copy(join(SRC, 'soundfont.js'), join(out, 'soundfont.js'));
   copy(join(ROOT, 'manifest.webmanifest'), join(out, 'manifest.webmanifest'));
-  copy(join(ROOT, 'sw.js'), join(out, 'sw.js'));
+  // Service Worker 对静态资源是「缓存优先」，缓存名不变就永远读旧的 app.js。
+  // 每次构建换一个缓存名，用户下次打开自动拿新文件、顺手清掉旧缓存。
+  const swSrc = readFileSync(join(ROOT, 'sw.js'), 'utf8');
+  writeFileSync(
+    join(out, 'sw.js'),
+    swSrc.replace(/const CACHE = '[^']*';/, `const CACHE = 'kalimba-${stamp}';`)
+  );
   copy(join(ROOT, 'icons'), join(out, 'icons'));
 
   return out;
@@ -47,6 +60,7 @@ function buildXhs(){
   // 小工具要求：ZIP 根目录有且只有一个 index.html，禁止内联脚本
   writeFileSync(join(out, 'index.html'), readFileSync(join(SRC, 'shell.xhs.html')));
   copy(join(SRC, 'app.js'), join(out, 'app.js'));
+  copy(join(SRC, 'soundfont.js'), join(out, 'soundfont.js'));
 
   return out;
 }
@@ -59,6 +73,7 @@ function buildToy(){
   // Toy 要求：ZIP 根目录放 index.html；入口文件 ≤ 1MB；允许外部资源
   writeFileSync(join(out, 'index.html'), readFileSync(join(SRC, 'shell.toy.html')));
   copy(join(SRC, 'app.js'), join(out, 'app.js'));
+  copy(join(SRC, 'soundfont.js'), join(out, 'soundfont.js'));
 
   return out;
 }
