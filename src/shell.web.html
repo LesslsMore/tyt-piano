@@ -54,7 +54,7 @@
   #panel.collapsed{display:none}
   .ctl{display:flex;align-items:center;gap:5px;white-space:nowrap}
   select,button{
-    background:#0d1714;color:var(--ink);border:1px solid var(--line);
+    background:var(--btn-bg, #0d1714);color:var(--ink);border:1px solid var(--btn-border, var(--line));
     border-radius:8px;padding:6px 9px;font-size:13px;font-family:inherit;
     min-height:32px;
   }
@@ -87,7 +87,7 @@
 
   #fsHint{
     position:fixed;left:50%;bottom:calc(52px + var(--safe-b));transform:translateX(-50%);
-    background:rgba(20,32,28,.96);border:1px solid var(--line);color:var(--ink);
+    background:var(--panel);border:1px solid var(--line);color:var(--ink);
     border-radius:999px;padding:8px 15px;font-size:12px;white-space:nowrap;
     z-index:50;opacity:0;pointer-events:none;transition:opacity .25s;
     box-shadow:0 6px 20px rgba(0,0,0,.5);max-width:92vw;overflow:hidden;text-overflow:ellipsis;
@@ -122,6 +122,7 @@
   <button id="stopBtn" disabled>停止</button>
   <button id="recBtn" class="icon rec" title="录制">●</button>
   <button id="fsBtn" class="icon" title="全屏">⛶</button>
+  <button id="themeBtn" class="icon" title="切换主题">☀</button>
   <button id="panelBtn" class="icon" title="设置">⚙</button>
 </header>
 

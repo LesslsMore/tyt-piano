@@ -252,6 +252,7 @@ function buildLayout(){
   els.canvas.height = Math.round(H * dpr);
 
   S.slots = arrange(scaleNotes(n, 60));
+  KB_CHARS = kbLayout(n);
   S.baseMidi = Math.min(...S.slots.filter(v => v != null));
 
   const gap = W / n;
@@ -302,11 +303,12 @@ function rr(c, x, y, w, h, rTop, rBot){
 
 function drawScene(t){
   const c = ctx2d, W = geom.W, H = geom.H, dpr = geom.dpr;
+  const th = TH();
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, W, H);
 
   // 背景
-  c.fillStyle = '#0b1210';
+  c.fillStyle = th.bg;
   c.fillRect(0, 0, W, H);
 
   const hitY = geom.hitY;
@@ -314,7 +316,7 @@ function drawScene(t){
   // 轨道线
   c.save();
   c.globalAlpha = 0.10;
-  c.strokeStyle = '#3ddc97';
+  c.strokeStyle = th.accent;
   c.lineWidth = 1;
   for (const k of geom.keys){
     c.beginPath(); c.moveTo(k.x + k.w/2, 0); c.lineTo(k.x + k.w/2, hitY); c.stroke();
@@ -350,72 +352,131 @@ function drawScene(t){
 
   // 命中线
   const gline = c.createLinearGradient(0, 0, W, 0);
-  gline.addColorStop(0, 'rgba(61,220,151,0)');
-  gline.addColorStop(0.5, 'rgba(61,220,151,0.65)');
-  gline.addColorStop(1, 'rgba(61,220,151,0)');
+  gline.addColorStop(0, th.lane + '0)');
+  gline.addColorStop(0.5, th.lane + '0.65)');
+  gline.addColorStop(1, th.lane + '0)');
   c.fillStyle = gline;
   c.fillRect(0, hitY - 1, W, 2);
 }
 
+/* =========================================================
+   主题
+   ========================================================= */
+const THEMES = {
+  dark: {
+    bg:'#0b1210', panel:'#121b18', line:'#22302b',
+    keyTop:'#0a7d6b', keyBot:'#065f52', keyBorder:'rgba(0,0,0,0.38)',
+    keyHighlight:'rgba(255,255,255,0.10)',
+    hlTop:'#ffd24a', hlBot:'#e0a800', hlBorder:'rgba(255,255,255,0.45)',
+    glow:'rgba(255,210,74,0.90)', shadow:'rgba(0,0,0,0.50)',
+    ink:'#e8f3ef', subInk:'rgba(232,243,239,0.50)', keyLabel:'rgba(232,243,239,0.38)',
+    onInk:'#241a00', onInkDim:'rgba(36,26,0,0.75)',
+    tineInk:'#eafff6', tineSub:'rgba(234,255,246,0.62)', tineKey:'rgba(234,255,246,0.50)',
+    btnBg:'#0d1714', btnBorder:'#22302b',
+    accent:'#3ddc97', lane:'rgba(61,220,151,'
+  },
+  light: {
+    bg:'#eef4f1', panel:'#ffffff', line:'#d3e2dc',
+    keyTop:'#16b981', keyBot:'#0f9d6e', keyBorder:'rgba(0,60,45,0.20)',
+    keyHighlight:'rgba(255,255,255,0.38)',
+    hlTop:'#ffc94d', hlBot:'#f59f00', hlBorder:'rgba(120,80,0,0.35)',
+    glow:'rgba(245,159,0,0.55)', shadow:'rgba(0,60,45,0.20)',
+    ink:'#0d2a20', subInk:'rgba(13,42,32,0.55)', keyLabel:'rgba(13,42,32,0.45)',
+    onInk:'#3a2600', onInkDim:'rgba(58,38,0,0.78)',
+    tineInk:'#ffffff', tineSub:'rgba(255,255,255,0.70)', tineKey:'rgba(255,255,255,0.58)',
+    btnBg:'#ffffff', btnBorder:'#d3e2dc',
+    accent:'#0f9d6e', lane:'rgba(15,157,110,'
+  }
+};
+let themeName = 'dark';
+const TH = () => THEMES[themeName] || THEMES.dark;
+
+function applyTheme(name, persist){
+  themeName = THEMES[name] ? name : 'dark';
+  const th = TH();
+  const r = document.documentElement.style;
+  r.setProperty('--bg', th.bg);
+  r.setProperty('--panel', th.panel);
+  r.setProperty('--line', th.line);
+  r.setProperty('--ink', th.ink);
+  r.setProperty('--accent', th.accent);
+  r.setProperty('--muted', th.subInk);
+  r.setProperty('--btn-bg', th.btnBg);
+  r.setProperty('--btn-border', th.btnBorder);
+  document.documentElement.setAttribute('data-theme', themeName);
+  const btn = document.getElementById('themeBtn');
+  if (btn) btn.textContent = themeName === 'dark' ? '☀' : '☾';
+  if (persist) Store.set('theme', themeName);
+}
+function toggleTheme(){
+  applyTheme(themeName === 'dark' ? 'light' : 'dark', true);
+}
+
 function drawKeys(c){
-  const baseOct = Math.floor(S.baseMidi / 12);
+  const th = TH();
   for (const k of geom.keys){
     const on = isActive(k.i);
-    const r = Math.min(9, k.w * 0.28);
+    const jp = jianpu(k.midi, S.baseMidi);
+    const compact = k.w < 30;
+    const press = on ? 2 : 0;
+    const top = k.top + press;
+    const h = k.h - press;
+    const rBot = Math.min(22, Math.max(8, k.w * 0.55));
 
-    // 阴影 / 发光
+    // 主体：上方形，下方大圆角（参考站点的手感）
     c.save();
     if (on){
-      c.shadowColor = 'rgba(255,210,74,0.9)';
-      c.shadowBlur = 22;
+      c.shadowColor = th.glow;
+      c.shadowBlur = 26;
     } else {
-      c.shadowColor = 'rgba(0,0,0,0.5)';
+      c.shadowColor = th.shadow;
       c.shadowBlur = 6;
       c.shadowOffsetY = 3;
     }
-    const g = c.createLinearGradient(0, k.top, 0, k.top + k.h);
-    if (on){ g.addColorStop(0, '#ffd24a'); g.addColorStop(1, '#e0a800'); }
-    else { g.addColorStop(0, '#0a7d6b'); g.addColorStop(1, '#065f52'); }
-    rr(c, k.x, k.top, k.w, k.h, 0, r);
+    const g = c.createLinearGradient(0, top, 0, top + h);
+    if (on){ g.addColorStop(0, th.hlTop); g.addColorStop(1, th.hlBot); }
+    else    { g.addColorStop(0, th.keyTop); g.addColorStop(1, th.keyBot); }
+    rr(c, k.x, top, k.w, h, 3, rBot);
     c.fillStyle = g;
     c.fill();
     c.restore();
 
-    // 边框
+    // 描边
     c.save();
-    rr(c, k.x + 0.5, k.top + 0.5, k.w - 1, k.h - 1, 0, r);
-    c.strokeStyle = on ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.38)';
-    c.lineWidth = 1;
+    rr(c, k.x + 0.75, top + 0.75, k.w - 1.5, h - 1.5, 3, rBot);
+    c.strokeStyle = on ? th.hlBorder : th.keyBorder;
+    c.lineWidth = 1.5;
     c.stroke();
     c.restore();
 
     // 顶部高光条
-    c.fillStyle = on ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.10)';
-    c.fillRect(k.x + 1, k.top, k.w - 2, 3);
+    c.save();
+    rr(c, k.x + 2, top + 1.5, k.w - 4, 3, 1.5, 1.5);
+    c.fillStyle = on ? 'rgba(255,255,255,0.55)' : th.keyHighlight;
+    c.fill();
+    c.restore();
 
-    // 文字
-    const jp = jianpu(k.midi, S.baseMidi);
-    const compact = k.w < 30;
-    const fs = Math.max(9, Math.min(16, k.w * 0.42));
+    const fs = Math.max(9, Math.min(17, k.w * 0.44));
     c.textAlign = 'left';
+
+    // 简谱数字（主）
     c.textBaseline = 'top';
-
-    c.fillStyle = on ? '#241a00' : 'rgba(232,243,239,0.95)';
+    c.fillStyle = on ? th.onInk : th.tineInk;
     c.font = '800 ' + fs + 'px system-ui,sans-serif';
-    const numText = jp.num + (jp.dots ? '·'.repeat(jp.dots) : '');
-    c.fillText(numText, k.x + 4, k.top + 7);
+    c.fillText(jp.num + (jp.dots ? '·'.repeat(jp.dots) : ''), k.x + 4, top + 6);
 
+    // 音名（次）
     if (!compact){
-      c.fillStyle = on ? 'rgba(36,26,0,0.75)' : 'rgba(232,243,239,0.5)';
-      c.font = '500 ' + Math.max(7, fs * 0.55) + 'px system-ui,sans-serif';
-      c.fillText(midiName(k.midi), k.x + 4, k.top + 7 + fs + 2);
+      c.fillStyle = on ? th.onInkDim : th.tineSub;
+      c.font = '500 ' + Math.max(7, fs * 0.52) + 'px system-ui,sans-serif';
+      c.fillText(midiName(k.midi), k.x + 4, top + 6 + fs + 1);
     }
 
-    // 键位字母（底部）
-    c.fillStyle = on ? 'rgba(36,26,0,0.7)' : 'rgba(232,243,239,0.35)';
-    c.font = '600 ' + Math.max(7, fs * 0.55) + 'px ui-monospace,monospace';
+    // 键盘键（斜体，参考站风格）
+    c.fillStyle = on ? th.onInkDim : th.tineKey;
+    c.font = 'italic 600 ' + Math.max(7, fs * 0.54) + 'px ui-monospace,monospace';
     c.textBaseline = 'bottom';
-    c.fillText((KB_CHARS[k.i] || '').toUpperCase(), k.x + 4, k.top + k.h - 5);
+    c.fillText(keyChar(k.i).toUpperCase(), k.x + 4, top + h - 5);
   }
 }
 
@@ -467,7 +528,20 @@ function remapSong(){
 /* =========================================================
    8. 交互
    ========================================================= */
-const KB_CHARS = 'asdfghjkl;qwertyuiopzxcvbnm,./';
+// 键盘映射：参考 kalimba-online 的 21 键方案（左→右）
+//   P E R A S D F X C V B N M , H J K U I O W
+// 中间最低音固定在 B（左手食指），键数变少时以 B 为中心取窗口，
+// 这样无论多少键，中音区永远落在同一片手指下方。
+const KB_MASTER = ['p','e','r','a','s','d','f','x','c','v','b','n','m',',','h','j','k','u','i','o','w'];
+const KB_CENTER = 10;                      // 主序列里 'b' 的下标
+let   KB_CHARS  = KB_MASTER.slice();       // 当前键数对应的映射
+
+function kbLayout(n){
+  const half = Math.floor(n / 2);
+  let start = KB_CENTER - half;
+  start = Math.max(0, Math.min(start, KB_MASTER.length - n));
+  return KB_MASTER.slice(start, start + n);
+}
 const keyChar = i => KB_CHARS[i] || '';
 
 function hitKey(i, byUser){
@@ -934,6 +1008,13 @@ function boot(){
   els.panel.classList.toggle('collapsed', Math.min(window.innerWidth, window.innerHeight) < 520);
   // 小红书容器里 MediaRecorder / Web Audio 尚未确认可用，先隐藏录制入口
   if (IS_XHS && els.recBtn) els.recBtn.style.display = 'none';
+  // 主题：优先用上次选择，否则跟随系统
+  const savedTheme = Store.get('theme', null);
+  const sysLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+  applyTheme(savedTheme || (sysLight ? 'light' : 'dark'), false);
+  const themeBtnEl = document.getElementById('themeBtn');
+  if (themeBtnEl) themeBtnEl.addEventListener('click', toggleTheme);
+
   syncFsBtn();
   cancelAnimationFrame(rafId);
   rafId = requestAnimationFrame(frame);
