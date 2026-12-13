@@ -25,9 +25,44 @@
 ### 操作
 
 - 点击 / 触摸琴键发声（**无需先点开始**；点在键缝里也会就近命中）
-- 键盘：`A S D F G H J K L ; Q W E R T Y U I O P`（从左到右，中间是 `Q`）
 - 空格：开始 / 停止
-- `●` 录制 · `⛶` 全屏 · `⚙` 设置
+- `●` 录制 · `⛶` 全屏 · `☀/☾` 亮暗主题 · `⚙` 设置
+
+---
+
+## 键盘映射（参考 kalimba-online）
+
+按键映射按**音高升序**分配，中间最低音固定在 **`B`**（左手食指），
+向两侧展开时依次换到 home 行、上排——手不用大跨。
+
+21 键完整方案（左 → 右）：
+
+```
+P  E  R  A  S  D  F  X  C  V  B  N  M  ,  H  J  K  U  I  O  W
+A6 F6 D6 B5 G5 E5 C5 A4 F4 D4 C4 E4 G4 B4 D5 F5 A5 C6 E6 G6 B6
+                        ↑
+                    最低音 C4
+```
+
+**键数变少时以 `B` 为中心取窗口**，所以无论几键，中音区永远落在同一片手指下方：
+
+| 键数 | 键盘映射 |
+|---|---|
+| 8 | `F X C V B N M ,` |
+| 10 | `D F X C V B N M , H` |
+| 15 | `A S D F X C V B N M , H J K` |
+| 17 | `R A S D F X C V B N M , H J K U` |
+| 21 | `P E R A S D F X C V B N M , H J K U I O W` |
+
+---
+
+## 亮暗主题
+
+右上角 `☀ / ☾` 一键切换，选择会存到本地（`xhs.miniTool.setStorage` 或 `localStorage`），
+首次访问跟随系统的 `prefers-color-scheme`。
+
+主题同时作用于 DOM（顶栏、面板、状态栏）和 Canvas（琴键渐变、高亮、下落音符、轨道线）——
+两套配色定义在 `app.js` 的 `THEMES` 里，Canvas 绘制全部走 `TH()` 取值。
 
 ---
 
