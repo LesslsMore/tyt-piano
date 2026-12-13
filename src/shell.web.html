@@ -253,13 +253,21 @@
     body:not(.rot) #status .hide-sm{display:block}
   }
 
-  /* Netlify 免费版在右下角钉了个 "Powered by Netlify" 角标。
-     横屏：底栏本来就是一行，内容靠左排之后右边是空的，角标落在空处，不用额外让位。
-     竖屏：两行内容靠左，第二行（进度/分/连/命中/音符）只是整体上移到角标上沿之上。
-     必须放在所有媒体查询之后——竖屏那条 body:not(.rot) #status 会覆盖 padding 和居中。 */
+  /* Netlify 免费版在右下角钉了个 "Powered by Netlify" 角标。不加任何高度，
+     只重排内容让它跟角标并排错开：
+     横屏：底栏本来就一行，靠左排之后右半边是空的，角标落在空处。
+     竖屏：最下面一行只留「键数 + 进度」（很短，收在角标左边），
+           其余（曲目/模式/分/连/命中/音符）挪到上面那一行。
+     必须放在所有媒体查询之后——竖屏那条 body:not(.rot) #status 会覆盖居中设置。 */
   body.hud #status{justify-content:flex-start}
   body.hud #status .spacer{display:none}
-  body:not(.rot).hud #status{padding-bottom:56px;justify-content:flex-start}
+  body:not(.rot).hud #status{justify-content:flex-start;gap:2px 7px;padding-left:9px;font-size:10px;padding-bottom:44px}
+  body:not(.rot).hud #status > div:not(#progBox){order:5}
+  body:not(.rot).hud #status > .brk{order:20}
+  body:not(.rot).hud #keyCountCtl{order:21}
+  body:not(.rot).hud #progBox{order:22}
+  /* 音符总数在这一行放不下，也不是随时要看的数，窄屏让位给它 */
+  body:not(.rot).hud #notesBox{display:none}
 
 </style>
 </head>
@@ -298,7 +306,7 @@
 </div>
 
 <footer id="status">
-  <label class="ctl tbsel">键数 <select id="keyCount"></select><button type="button" class="pick" data-sel="keyCount">—</button></label>
+  <label class="ctl tbsel" id="keyCountCtl">键数 <select id="keyCount"></select><button type="button" class="pick" data-sel="keyCount">—</button></label>
   <label class="ctl tbsel">曲目
     <select id="songSel">
       <option value="wa" selected>白色相簿</option>
@@ -315,14 +323,14 @@
     </select>
     <button type="button" class="pick" data-sel="mode">—</button>
   </label>
-  <div class="brk"></div>
+  <span class="brk"></span>
   <div class="spacer"></div>
-  <div>进度 <b id="prog">0.0 / 0.0</b></div>
+  <div id="progBox">进度 <b id="prog">0.0 / 0.0</b></div>
   <div class="judge" id="judge">&nbsp;</div>
   <div>分 <b id="score">0</b></div>
   <div>连 <b id="combo">0</b></div>
   <div class="hide-sm">命中 <b id="hits">0/0</b></div>
-  <div class="hide-sm">音符 <b id="notecount">0</b></div>
+  <div class="hide-sm" id="notesBox">音符 <b id="notecount">0</b></div>
   <div id="recInfo" style="color:var(--rec);display:none">● REC <b id="recTime">0:00</b></div>
 </footer>
 
