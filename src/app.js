@@ -1790,7 +1790,48 @@ function boot(){
   preloadStore(['theme', 'rotated', 'mySongs', 'midiSong', 'userName']).then(startApp, startApp);
 }
 
+// PWA 安装：Chrome 满足条件时会抛 beforeinstallprompt，这里拦下来存住，
+// 在顶栏亮出一个 ⤓ 按钮，点它才唤起系统的安装框。
+// 不拦的话浏览器自己的入口藏得很深（Chrome 菜单里），用户基本找不到。
+let installPrompt = null;
+function setupInstall(){
+  const btn = document.getElementById('installBtn');
+  if (!btn) return;
+  const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+                     window.navigator.standalone === true;
+  if (standalone) return;                  // 已经在桌面 App 里跑，不用再装
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    installPrompt = e;
+    btn.style.display = '';
+  });
+  window.addEventListener('appinstalled', () => {
+    installPrompt = null;
+    btn.style.display = 'none';
+    try { showHint('已安装 · 以后从桌面图标启动就是全屏'); } catch(_){}
+  });
+  btn.addEventListener('click', async () => {
+    if (!installPrompt){
+      showHint('这个浏览器没给安装入口，用 Chrome 菜单里的「添加到主屏幕」', 4000);
+      return;
+    }
+    btn.disabled = true;
+    try {
+      installPrompt.prompt();
+      const r = await installPrompt.userChoice;
+      if (r && r.outcome === 'accepted') showHint('正在安装…');
+    } catch(_){}
+    installPrompt = null;
+    btn.disabled = false;
+    btn.style.display = 'none';
+  });
+}
+
 function startApp(){
+  // netlify.app 域名下 Netlify 会往右下角钉一个 Powered by Netlify 角标，
+  // 按域名给 body 加 .hud，让底栏让出一条并靠左（样式在 shell 里）。
+  try { if (/\.netlify\.app$/i.test(location.hostname)) document.body.classList.add('hud'); } catch(_){}
+  setupInstall();
   S.mySongs = mySongs();
   S.midiSong = Store.get('midiSong', null);
   S.lastSongKey = DEFAULT_SONG;

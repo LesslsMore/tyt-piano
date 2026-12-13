@@ -253,6 +253,14 @@
     body:not(.rot) #status .hide-sm{display:block}
   }
 
+  /* Netlify 免费版在右下角钉了一个 "Powered by Netlify" 角标（约 165x22 CSS px），
+     在 netlify.app 域名下会压住底栏右侧。JS 按域名给 body 加 .hud：
+     底栏底部让出一条、内容整体靠左，角标就只盖到空处。
+     必须放在所有媒体查询之后——竖屏那条 body:not(.rot) #status 会覆盖 padding 和居中。 */
+  body.hud #status{padding-bottom:40px;justify-content:flex-start}
+  body:not(.rot).hud #status{padding-bottom:68px;justify-content:flex-start}
+  body.hud #status .spacer{display:none}
+
 </style>
 </head>
 <body>
@@ -264,6 +272,7 @@
   <div class="brand-group"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lgg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0aa695"/><stop offset="1" stop-color="#00897b"/></linearGradient></defs><rect width="40" height="40" rx="9" fill="#11191f"/><rect x="6.70" y="8.46" width="2.10" height="11.23" rx="0.97" fill="url(#lgg)"/><rect x="10.20" y="8.46" width="2.10" height="14.19" rx="0.97" fill="url(#lgg)"/><rect x="13.70" y="8.46" width="2.10" height="17.16" rx="0.97" fill="url(#lgg)"/><rect x="17.20" y="8.46" width="2.10" height="20.12" rx="0.97" fill="url(#lgg)"/><rect x="20.70" y="8.46" width="2.10" height="20.12" rx="0.97" fill="url(#lgg)"/><rect x="24.20" y="8.46" width="2.10" height="17.16" rx="0.97" fill="url(#lgg)"/><rect x="27.70" y="8.46" width="2.10" height="14.19" rx="0.97" fill="url(#lgg)"/><rect x="31.20" y="8.46" width="2.10" height="11.23" rx="0.97" fill="url(#lgg)"/></svg><div class="brand">弹音听 <span>TYT</span> 拇指琴</div><div class="author">by <b>知行学思</b></div></div>
   <div class="spacer"></div>
   <div id="rightTools">
+    <button id="installBtn" class="icon" title="安装到桌面" style="display:none">⤓</button>
     <button id="recBtn" class="icon rec" title="录制">●</button>
     <button id="shareBtn" class="icon" title="发布笔记" style="display:none">↗</button>
     <button id="themeBtn" class="icon" title="切换主题">☀</button>
