@@ -138,6 +138,8 @@
   #leftTools{display:none}
   #rightTools{display:flex;align-items:center;gap:6px;flex:0 0 auto}
   #status .spacer{flex:1 1 auto}
+  /* 数据行整组：小红书一直是横屏单行，摊平即可（和网页版同一套结构） */
+  #statsRow{display:contents}
   #status b{color:var(--ink);font-variant-numeric:tabular-nums}
   #status .judge{font-weight:800;min-width:52px;text-align:center}
   .j-perfect{color:var(--accent)} .j-good{color:#7ecbff} .j-miss{color:var(--warn)}
@@ -270,7 +272,13 @@
 </div>
 
 <footer id="status">
-  <label class="ctl tbsel">键数 <select id="keyCount"></select><button type="button" class="pick" data-sel="keyCount">—</button></label>
+  <label class="ctl tbsel">模式
+    <select id="mode">
+      <option value="demo" selected>演示</option>
+      <option value="practice">练习</option>
+    </select>
+    <button type="button" class="pick" data-sel="mode">—</button>
+  </label>
   <label class="ctl tbsel">曲目
     <select id="songSel">
       <option value="wa" selected>白色相簿</option>
@@ -280,21 +288,17 @@
     <button type="button" class="pick" data-sel="songSel">—</button>
   </label>
   <button id="songDel" class="icon" style="display:none" title="删除这首自定义曲目">🗑</button>
-  <label class="ctl tbsel">模式
-    <select id="mode">
-      <option value="demo" selected>演示</option>
-      <option value="practice">练习</option>
-    </select>
-    <button type="button" class="pick" data-sel="mode">—</button>
-  </label>
+  <label class="ctl tbsel">键数 <select id="keyCount"></select><button type="button" class="pick" data-sel="keyCount">—</button></label>
   <div class="spacer"></div>
-  <div>进度 <b id="prog">0.0 / 0.0</b></div>
-  <div class="judge" id="judge">&nbsp;</div>
-  <div>分 <b id="score">0</b></div>
-  <div>连 <b id="combo">0</b></div>
-  <div class="hide-sm">命中 <b id="hits">0/0</b></div>
-  <div class="hide-sm">音符 <b id="notecount">0</b></div>
-  <div id="recInfo" style="color:var(--rec);display:none">● REC <b id="recTime">0:00</b></div>
+  <div id="statsRow">
+    <div>进度 <b id="prog">0.0 / 0.0</b></div>
+    <div class="judge" id="judge">&nbsp;</div>
+    <div>分 <b id="score">0</b></div>
+    <div>连 <b id="combo">0</b></div>
+    <div class="hide-sm">命中 <b id="hits">0/0</b></div>
+    <div class="hide-sm">音符 <b id="notecount">0</b></div>
+    <div id="recInfo" style="color:var(--rec);display:none">● REC <b id="recTime">0:00</b></div>
+  </div>
 </footer>
 
 
