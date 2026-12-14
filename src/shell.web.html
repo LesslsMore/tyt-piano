@@ -138,15 +138,8 @@
     font-size:11px;color:var(--muted);overflow-x:auto;white-space:nowrap;
   }
   #rightTools{display:flex;align-items:center;gap:6px;flex:0 0 auto}
-  /* 最底下的品牌条：标题 + 作者，靠左。Netlify 那个角标会压在这条上，
-     无所谓——按钮和数值都在它上面那一行。 */
-  #brandbar{
-    flex:0 0 auto;display:flex;align-items:center;
-    padding:5px 10px calc(5px + var(--safe-b)) 10px;
-    background:var(--panel);min-height:46px;
-  }
-  /* 竖屏换行用：撑满一整行的零高度元素，让后面的内容从下一行开始 */
-  #status .brk{display:none;flex:0 0 100%;height:0;margin:0}
+  /* 数据行默认摊平，横屏时和以前一样占同一行 */
+  #statsRow{display:contents}
   #status .spacer{flex:1 1 auto}
   #status b{color:var(--ink);font-variant-numeric:tabular-nums}
   #status .judge{font-weight:800;min-width:52px;text-align:center}
@@ -240,22 +233,30 @@
 
   /* 真·竖屏（没有旋转）：底栏排两行。旋转态保持单行，所以都用 body:not(.rot) 限定。 */
   @media (max-width:560px){
+    /* 顶栏第 1 行：logo + 标题 + 作者（居中）；第 2 行：开始/停止在左、工具在右 */
     body:not(.rot) .brand{font-size:17px;letter-spacing:.2px}
     body:not(.rot) .brand span{font-size:12px}
     body:not(.rot) .author{font-size:12px}
     body:not(.rot) .logo{width:34px;height:34px;border-radius:9px}
     body:not(.rot) #topbar{flex-wrap:wrap;gap:6px}
     body:not(.rot) #topbar .spacer{display:none}
+    body:not(.rot) .brand-group{order:-1;flex:1 0 100%;justify-content:center}
     body:not(.rot) #rightTools{margin-left:auto}
 
-    /* 底栏 第1行：键数/曲目/模式；第2行：进度 + 分 + 连 + 命中 */
-    body:not(.rot) #status{flex-wrap:wrap;justify-content:center;gap:4px 12px;padding-top:6px;padding-bottom:6px}
-    body:not(.rot) #status .brk{display:block}
+    /* 底栏 第1行：模式/曲目/键数（靠左，可能被角标压）
+       第2行：进度/分/连/命中/音符（居中，贴最下，被压也没关系） */
+    body:not(.rot) #status{flex-wrap:wrap;justify-content:flex-start;gap:4px 10px;padding-top:6px;padding-bottom:6px}
+    body:not(.rot) #statsRow{
+      display:flex;flex-wrap:wrap;justify-content:flex-start;
+      gap:4px 12px;flex:1 0 100%;
+    }
+    /* 分/连/命中/音符 排在前面，进度挪到最后 */
+    body:not(.rot) #progBox{order:9}
+    /* 判定文字平时是空的，但带 52px 最小宽度，会把这行整体往右顶 */
+    body:not(.rot) #judge{order:10}
     body:not(.rot) #status .spacer{display:none}
     body:not(.rot) .ctl.tbsel{font-size:10px}
-    body:not(.rot) #status .hide-sm{display:block}
-    /* 这一行只放四个数：进度 / 分 / 连 / 命中。音符总数留给设置面板看 */
-    body:not(.rot) #status #notesBox{display:none}
+    body:not(.rot) #statsRow .hide-sm{display:block}
   }
 
 </style>
@@ -265,6 +266,8 @@
 <header id="topbar">
   <button id="startBtn" class="primary">开始</button>
   <button id="stopBtn" disabled>停止</button>
+  <div class="spacer"></div>
+  <div class="brand-group"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lgg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0aa695"/><stop offset="1" stop-color="#00897b"/></linearGradient></defs><rect width="40" height="40" rx="9" fill="#11191f"/><rect x="6.70" y="8.46" width="2.10" height="11.23" rx="0.97" fill="url(#lgg)"/><rect x="10.20" y="8.46" width="2.10" height="14.19" rx="0.97" fill="url(#lgg)"/><rect x="13.70" y="8.46" width="2.10" height="17.16" rx="0.97" fill="url(#lgg)"/><rect x="17.20" y="8.46" width="2.10" height="20.12" rx="0.97" fill="url(#lgg)"/><rect x="20.70" y="8.46" width="2.10" height="20.12" rx="0.97" fill="url(#lgg)"/><rect x="24.20" y="8.46" width="2.10" height="17.16" rx="0.97" fill="url(#lgg)"/><rect x="27.70" y="8.46" width="2.10" height="14.19" rx="0.97" fill="url(#lgg)"/><rect x="31.20" y="8.46" width="2.10" height="11.23" rx="0.97" fill="url(#lgg)"/></svg><div class="brand">弹音听 <span>TYT</span> 拇指琴</div><div class="author">by <b>知行学思</b></div></div>
   <div class="spacer"></div>
   <div id="rightTools">
     <button id="recBtn" class="icon rec" title="录制">●</button>
@@ -292,7 +295,13 @@
 </div>
 
 <footer id="status">
-  <label class="ctl tbsel" id="keyCountCtl">键数 <select id="keyCount"></select><button type="button" class="pick" data-sel="keyCount">—</button></label>
+  <label class="ctl tbsel">模式
+    <select id="mode">
+      <option value="demo" selected>演示</option>
+      <option value="practice">练习</option>
+    </select>
+    <button type="button" class="pick" data-sel="mode">—</button>
+  </label>
   <label class="ctl tbsel">曲目
     <select id="songSel">
       <option value="wa" selected>白色相簿</option>
@@ -302,22 +311,18 @@
     <button type="button" class="pick" data-sel="songSel">—</button>
   </label>
   <button id="songDel" class="icon" style="display:none" title="删除这首自定义曲目">🗑</button>
-  <label class="ctl tbsel">模式
-    <select id="mode">
-      <option value="demo" selected>演示</option>
-      <option value="practice">练习</option>
-    </select>
-    <button type="button" class="pick" data-sel="mode">—</button>
-  </label>
-  <span class="brk"></span>
+  <label class="ctl tbsel" id="keyCountCtl">键数 <select id="keyCount"></select><button type="button" class="pick" data-sel="keyCount">—</button></label>
   <div class="spacer"></div>
-  <div id="progBox">进度 <b id="prog">0.0 / 0.0</b></div>
-  <div class="judge" id="judge">&nbsp;</div>
-  <div>分 <b id="score">0</b></div>
-  <div>连 <b id="combo">0</b></div>
-  <div class="hide-sm">命中 <b id="hits">0/0</b></div>
-  <div class="hide-sm" id="notesBox">音符 <b id="notecount">0</b></div>
-  <div id="recInfo" style="color:var(--rec);display:none">● REC <b id="recTime">0:00</b></div>
+  <!-- 数据行：竖屏时整组换行并居中；横屏时 display:contents 摊平，还是原来那一行 -->
+  <div id="statsRow">
+    <div id="progBox">进度 <b id="prog">0.0 / 0.0</b></div>
+    <div class="judge" id="judge">&nbsp;</div>
+    <div>分 <b id="score">0</b></div>
+    <div>连 <b id="combo">0</b></div>
+    <div class="hide-sm">命中 <b id="hits">0/0</b></div>
+    <div class="hide-sm" id="notesBox">音符 <b id="notecount">0</b></div>
+    <div id="recInfo" style="color:var(--rec);display:none">● REC <b id="recTime">0:00</b></div>
+  </div>
 </footer>
 
 <div id="fsHint"></div>
@@ -331,12 +336,6 @@
   <button id="songRecSave" class="primary">保存</button>
   <button id="songRecCancel">取消</button>
 </div>
-
-<!-- 品牌条：标题 + 作者，左边对齐贴在最底下。Netlify 的角标压在这里就压吧，
-     正文和控件都在它上面，不影响使用。 -->
-<footer id="brandbar">
-  <div class="brand-group"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lgg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0aa695"/><stop offset="1" stop-color="#00897b"/></linearGradient></defs><rect width="40" height="40" rx="9" fill="#11191f"/><rect x="6.70" y="8.46" width="2.10" height="11.23" rx="0.97" fill="url(#lgg)"/><rect x="10.20" y="8.46" width="2.10" height="14.19" rx="0.97" fill="url(#lgg)"/><rect x="13.70" y="8.46" width="2.10" height="17.16" rx="0.97" fill="url(#lgg)"/><rect x="17.20" y="8.46" width="2.10" height="20.12" rx="0.97" fill="url(#lgg)"/><rect x="20.70" y="8.46" width="2.10" height="20.12" rx="0.97" fill="url(#lgg)"/><rect x="24.20" y="8.46" width="2.10" height="17.16" rx="0.97" fill="url(#lgg)"/><rect x="27.70" y="8.46" width="2.10" height="14.19" rx="0.97" fill="url(#lgg)"/><rect x="31.20" y="8.46" width="2.10" height="11.23" rx="0.97" fill="url(#lgg)"/></svg><div class="brand">弹音听 <span>TYT</span> 拇指琴</div><div class="author">by <b>知行学思</b></div></div>
-</footer>
 
 <script src="./soundfont.js"></script>
 <script src="./app.js"></script>

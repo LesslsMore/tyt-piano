@@ -33,13 +33,20 @@ function buildWeb(){
   const stamp = Date.now().toString(36);
   // 脚本地址带上构建戳：浏览器 HTTP 缓存和 Service Worker 两层缓存都在，
   // 地址不变就可能一直吃旧的 app.js（改完代码看不到效果多半是这个）。
+  // 图标同理——装成 PWA 之后桌面图标是浏览器缓存里的，不换地址就一直用老的。
   const html = readFileSync(join(SRC, 'shell.web.html'), 'utf8')
     .replace('./app.js"', `./app.js?v=${stamp}"`)
-    .replace('./soundfont.js"', `./soundfont.js?v=${stamp}"`);
+    .replace('./soundfont.js"', `./soundfont.js?v=${stamp}"`)
+    .replace('./icons/icon-180.png', `./icons/icon-180.png?v=${stamp}`)
+    .replace('./icons/icon-192.png', `./icons/icon-192.png?v=${stamp}`)
+    .replace('./manifest.webmanifest', `./manifest.webmanifest?v=${stamp}`);
   writeFileSync(join(out, 'index.html'), html);
   copy(join(SRC, 'app.js'), join(out, 'app.js'));
   copy(join(SRC, 'soundfont.js'), join(out, 'soundfont.js'));
-  copy(join(ROOT, 'manifest.webmanifest'), join(out, 'manifest.webmanifest'));
+  // manifest 里的图标地址也打戳，否则装完桌面图标还是旧的
+  const manifest = readFileSync(join(ROOT, 'manifest.webmanifest'), 'utf8')
+    .replace(/\.\/icons\/(icon-\d+\.png)/g, `./icons/$1?v=${stamp}`);
+  writeFileSync(join(out, 'manifest.webmanifest'), manifest);
   // Service Worker 对静态资源是「缓存优先」，缓存名不变就永远读旧的 app.js。
   // 每次构建换一个缓存名，用户下次打开自动拿新文件、顺手清掉旧缓存。
   const swSrc = readFileSync(join(ROOT, 'sw.js'), 'utf8');
