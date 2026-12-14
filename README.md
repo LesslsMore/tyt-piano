@@ -24,7 +24,7 @@
 
 ![白色相簿演示](docs/demo/baise-xiangbu.gif)
 
-▶ **[完整版 MP4（98 秒 / 800×420 / 带音轨 6.5 MB）](docs/demo/baise-xiangbu.mp4)**
+▶ **[完整版 MP4（98 秒 / 960×600 / 30fps 带音轨 1.9 MB）](docs/demo/baise-xiangbu.mp4)**
 
 > 这不是录屏，是应用自带的 `● 录制` 出的片子：canvas 逐帧合成，「曲名 + 分数条 + 琴键」和卡林巴采样音轨
 > 一起进 `MediaRecorder`，所以音画是同一时间轴。和你在小红书里点录制拿到的是同一套东西。
